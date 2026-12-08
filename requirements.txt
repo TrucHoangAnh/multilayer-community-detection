@@ -1,0 +1,6 @@
+networkx>=3.0
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
