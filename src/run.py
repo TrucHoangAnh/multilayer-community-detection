@@ -257,7 +257,7 @@ def corrupt(A, k, p, rng):
 PS = [0, 0.1, 0.3, 0.5, 0.7, 1.0]                                # các mức nhiễu p
 for dn, d in DATA.items():
     A = d['A']; K = len(A); E3 = {}
-    ref = run_all(A, 0)[0]                                       # kết quả trên dữ liệu sạch (làm mốc cho AUCS)
+    ref = [run_all(A, r)[0] for r in range(R)]                                       # kết quả trên dữ liệu sạch (làm mốc cho AUCS)
     for k in range(K):                                           # lần lượt phá hỏng từng lớp
         for p in PS:
             acc = {'WL0': [], 'WL1': [], 'C-SG-OR': [], 'w_noisy': []}
@@ -268,7 +268,7 @@ for dn, d in DATA.items():
                 for key, c in (('WL0', c0), ('WL1', c1), ('C-SG-OR', co)):
                     # Điểm: Lazega -> NMI với nhãn văn phòng; AUCS (không nhãn) -> NMI với phân hoạch
                     # của CHÍNH phương pháp đó trên dữ liệu sạch (chỉ đo mức tự nhất quán, không đo độ đúng).
-                    acc[key].append(nmi(d['gt']['office'], c) if d['gt'] else nmi(ref[key], c))
+                    acc[key].append(nmi(d['gt']['office'], c) if d['gt'] else nmi(ref[r][key], c))
                 acc['w_noisy'].append(w[k])                      # trọng số WL-Merge (lam = 0) của lớp bị nhiễu
             E3[f'{k}_{p}'] = {a: (float(np.mean(v)), float(np.std(v))) for a, v in acc.items()}
     out[dn]['E3'] = E3
