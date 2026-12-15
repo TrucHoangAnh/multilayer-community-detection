@@ -4,3 +4,5 @@ pandas
 scipy
 scikit-learn
 matplotlib
+# Tuy chon, chi cho baseline multinet trong exp_group.py (khi cai loi cmake: dat CMAKE_POLICY_VERSION_MINIMUM=3.5)
+# uunet
