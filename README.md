@@ -77,7 +77,7 @@ python src/exp_group.py time --ns 500 1000 2000 4000
 python src/exp_group.py bridge
 ```
 
-Kiểm tra: kết quả chạy lại trùng với các tệp trong `results/` (trừ các giá trị thời gian chạy) với Python 3.13, NetworkX 3.7, NumPy 2.5.3, scikit-learn 1.9.1, SciPy 1.18.1. Baseline multinet (gói `uunet`) là tùy chọn và chưa được chạy trong kho này.
+Kiểm tra: kết quả chạy lại trùng với các tệp trong `results/` (trừ các giá trị thời gian chạy) với Python 3.13, NetworkX 3.7, NumPy 2.5.3, scikit-learn 1.9.1, SciPy 1.18.1. Baseline multinet (gói uunet) là tùy chọn; kết quả trong results_C.json đã gồm 7 baseline này.
 
 ## Kết quả chính
 
