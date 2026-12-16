@@ -6,7 +6,7 @@ Thuật toán cơ sở: A. Santra et al., "Efficient community detection in mult
 
 Nội dung đề tài:
 
-- **CE-AND, CE-OR** cài đặt theo mô tả của bài báo trên (rút gọn mạng đa lớp bằng phép AND/OR, gộp thành đồ thị siêu cộng đồng).
+- **CE-AND, CE-OR** cài đặt theo Algorithm 5 và 6 của bài báo trên. CE-AND lấy các thành phần liên thông của giao các cạnh nội bộ cộng đồng ở mọi lớp làm siêu cộng đồng. CE-OR dựng đồ thị siêu cộng đồng từ các cạnh nội bộ cộng đồng của mạng OR, bỏ cạnh cầu nối, rồi chạy Louvain trên đồ thị đó.
 - **CE-OR-B** là cải tiến chính của nhóm: bổ sung trọng số cầu nối β vào đồ thị siêu cộng đồng của CE-OR, β chọn theo modularity trên mạng OR (không dùng nhãn). Khi β = 0, CE-OR-B trở thành CE-OR.
 - **WL-Merge** (gộp các lớp có trọng số) được giữ lại làm phương pháp đối chứng (baseline), không phải đề xuất chính.
 
@@ -15,7 +15,7 @@ Nội dung đề tài:
 | Thư mục / tệp | Nội dung |
 |---|---|
 | `src/run.py` | WL-Merge, C-SG-OR/AND, modularity đa lớp; thí nghiệm E1–E5 |
-| `src/decoupling.py` | CE-AND, CE-OR, CE-OR-B |
+| `src/decoupling.py` | CE-AND (Algorithm 5), CE-OR (Algorithm 6), CE-OR-B |
 | `src/exp_group.py` | Thí nghiệm E6–E9: so sánh nhóm phương pháp, lan truyền cạnh cầu nối, nhiễu, thời gian chạy, chọn λ, WL-Merge có độ phủ |
 | `src/convert_data.py` | Tách dữ liệu multiplex thành từng lớp, tạo tệp nhãn Lazega |
 | `src/make_figures.py` | Vẽ các hình của Mục 5 từ `results/results.json` |
@@ -35,12 +35,13 @@ Mã trong `src/` được viết mới cho đề tài, không sao chép từ mã
 | Louvain (thuật toán đơn lớp) | Thư viện NetworkX |
 | Omega index | Công thức của bài báo gốc, tự cài đặt |
 | C-SG-OR, C-SG-AND | Theo định nghĩa phép OR/AND giữa các lớp của bài báo gốc |
-| CE-AND, CE-OR | Theo mô tả của bài báo gốc, tự cài đặt |
+| CE-AND, CE-OR | Theo Algorithm 5 và 6 của bài báo gốc, tự cài đặt |
 | CE-OR-B | Cải tiến của đề tài |
 | Modularity đa lớp | Dạng của Mucha et al., *Science*, 2010; tự cài đặt Louvain tổng quát |
 | WL-Merge | Đề xuất của đề tài, dùng làm phương pháp đối chứng |
 | Mô hình nhiễu (E3, E8), lấy mẫu lại cạnh (E4) | Thiết kế của đề tài |
 | Kiểm định Wilcoxon | Thư viện SciPy |
+| Baseline multinet (glouvain, Infomap đa lớp, ABACUS, clique percolation, flat_ec, flat_nw, MDLP) | Gói `uunet` (multinet), tùy chọn; chỉ dùng để so sánh trong E6 |
 
 ## Các thí nghiệm
 
@@ -51,7 +52,7 @@ Mã trong `src/` được viết mới cho đề tài, không sao chép từ mã
 - E5: phân tích trọng số các lớp.
 - E6–E9 (trong `exp_group.py`): so sánh C-SG-AND/OR, CE-AND, CE-OR, CE-OR-B, WL-Merge; cạnh cầu nối (E7); nhiễu một lớp (E8); thời gian chạy theo kích thước (E9).
 
-Mỗi cấu hình chạy 20 lần với hạt giống 0–19.
+Mỗi cấu hình của nhóm chạy 20 lần với hạt giống 0–19. Các baseline multinet chạy 5 lần.
 
 ## Cách chạy lại
 
@@ -77,14 +78,19 @@ python src/exp_group.py time --ns 500 1000 2000 4000
 python src/exp_group.py bridge
 ```
 
-Kiểm tra: kết quả chạy lại trùng với các tệp trong `results/` (trừ các giá trị thời gian chạy) với Python 3.13, NetworkX 3.7, NumPy 2.5.3, scikit-learn 1.9.1, SciPy 1.18.1. Baseline multinet (gói uunet) là tùy chọn; kết quả trong results_C.json đã gồm 7 baseline này.
+**Lưu ý về baseline multinet.** Gói `uunet` là tùy chọn. Nếu chưa cài, `exp_group.py all` vẫn chạy nhưng bỏ qua 7 baseline multinet, nên tệp `results_C.json` mới ghi sẽ không có các mục `multinet:*`. Để không ghi đè kết quả đã công bố, hãy chạy với thư mục đích khác, ví dụ `--results results_moi`. Khi cài `uunet` lỗi do cmake, đặt `CMAKE_POLICY_VERSION_MINIMUM=3.5` trước lệnh `pip install uunet`.
+
+**Kiểm tra lại kết quả.** Chạy lại với Python 3.13, NetworkX 3.7, NumPy 2.5.3, scikit-learn 1.9.1, SciPy 1.18.1 (không cài `uunet`) cho kết quả trùng với `results/results.json`, `results/results_group.json` và với `results/results_C.json` (trừ các mục `multinet:*` và thời gian chạy). Các mục `multinet:*` trong `results_C.json` được chạy trên Python 3.12 có cài `uunet`. Thời gian chạy phụ thuộc máy nên chỉ so sánh tương đối giữa các phương pháp.
 
 ## Kết quả chính
 
 - Khi dữ liệu sạch, WL-Merge không tốt hơn gộp đều, C-SG-OR và modularity đa lớp.
-- CE-OR-B thu hẹp khoảng cách với C-SG-OR nhưng không vượt qua C-SG-OR trên hai bộ dữ liệu.
+- Trên dữ liệu thật, CE-OR-B ngang C-SG-OR và không vượt qua C-SG-OR. Với nhãn văn phòng của Lazega, CE-OR-B và C-SG-OR cùng đạt NMI 0,583, còn CE-OR gốc đạt 0,526. Độ đồng thuận với C-SG-OR tăng từ 0,923 lên 0,997 (Lazega) và từ 0,898 lên 0,974 (AUCS).
+- Trên mạng tổng hợp có nhiều cạnh cầu nối (E7), CE-OR-B tốt hơn CE-OR và nhỉnh hơn C-SG-OR: với xác suất cạnh ngoài 0,02, NMI với nhãn thật là 0,995 (CE-OR-B), 0,986 (C-SG-OR) và 0,951 (CE-OR).
+- Khi một lớp bị thay hoàn toàn bằng cạnh ngẫu nhiên (E8, Lazega), CE-OR-B đạt NMI văn phòng 0,517, cao hơn C-SG-OR (0,469); CE-OR đạt 0,544.
 - Trọng số của lớp bị nhiễu giảm đúng như thiết kế của WL-Merge, nhưng không đủ để cho thấy lợi thế về độ chịu nhiễu.
-- Các hạn chế: chỉ có hai bộ dữ liệu nhỏ; nhãn của Lazega là thuộc tính nút, không phải phân hoạch chuẩn; AUCS chưa có nhãn.
+- Chi phí: CE-OR-B chậm hơn C-SG-OR khoảng 5–6 lần (E9, n = 4000: 4,32 s so với 0,69 s) vì phải thử nhiều giá trị β.
+- Các hạn chế: chỉ có hai bộ dữ liệu nhỏ; nhãn của Lazega là thuộc tính nút, không phải phân hoạch chuẩn; AUCS chưa có nhãn; E7 dùng mạng tổng hợp hai lớp.
 
 ## Dữ liệu và giấy phép
 
