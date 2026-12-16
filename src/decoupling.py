@@ -57,7 +57,7 @@ def layer_partitions(layers, seed=0):
 
 
 def cv_groups(parts, nodes):
-    """Nhom cac dinh co cung vec-to cong dong. Tra ve dict dinh -> id nhom."""
+    """(Giu lai de tham khao) Nhom cac dinh co cung vec-to cong dong (CV-AND)."""
     ids, out = {}, {}
     for v in nodes:
         key = tuple(p[v] for p in parts)
@@ -65,13 +65,38 @@ def cv_groups(parts, nodes):
     return out
 
 
+def _internal(g, p):
+    """Canh noi bo cong dong (intra-community) cua mot lop."""
+    return {frozenset((u, v)) for u, v in g.edges() if u != v and p[u] == p[v]}
+
+
+def ce_and_groups(layers, parts, nodes):
+    """CE-AND theo Santra va cs. (Algorithm 5): giao cac canh noi bo cong dong cua MOI lop,
+    roi lay thanh phan lien thong lam cong dong; dinh con lai la cong dong don.
+    Tra ve dict dinh -> id nhom."""
+    common = None
+    for g, p in zip(layers, parts):
+        I = _internal(g, p)
+        common = I if common is None else common & I
+    H = nx.Graph()
+    H.add_nodes_from(nodes)
+    H.add_edges_from(tuple(e) for e in common)
+    out = {}
+    for k, c in enumerate(nx.connected_components(H)):
+        for v in c:
+            out[v] = k
+    return out
+
+
 # ------------------------------------------------------------- do thi meta
 def meta_graph(edge_graph, parts, group, beta=0.0, weighting="a"):
-    """Do thi meta tren cac nhom.
+    """Do thi meta tren cac nhom (metanode = cong dong CE-AND).
 
-    edge_graph : mang dung de dem canh (OR hoac AND)
-    weighting  : 'a' = so canh tuyet doi (w_a); 'f' = ti le theo so cap dinh (w_f)
-    """
+    Canh giua hai nhom khac nhau:
+      - canh noi bo cong dong o it nhat mot lop -> trong so 1 (|E_AB|, theo [2])
+      - canh cau (khac cong dong o moi lop)     -> trong so beta (CE-OR-B); beta = 0: bo nhu [2]
+    Khuyen w(A,A) = so canh ben trong A, chi them khi beta > 0 de giu mat do metanode.
+    weighting: 'a' = w_a = so canh; 'f' = w_f = so canh / (|V_A| |V_B|)."""
     size = {}
     for g in group.values():
         size[g] = size.get(g, 0) + 1
@@ -79,8 +104,12 @@ def meta_graph(edge_graph, parts, group, beta=0.0, weighting="a"):
     M.add_nodes_from(size)
     acc = {}
     for u, v in edge_graph.edges():
+        if u == v:
+            continue
         gu, gv = group[u], group[v]
         if gu == gv:
+            if beta <= 0:
+                continue
             w = 1.0
         else:
             bridge = all(p[u] != p[v] for p in parts)
@@ -91,10 +120,7 @@ def meta_graph(edge_graph, parts, group, beta=0.0, weighting="a"):
         acc[key] = acc.get(key, 0.0) + w
     for (a, b), w in acc.items():
         if weighting == "f":
-            pairs = size[a] * (size[a] - 1) / 2 if a == b else size[a] * size[b]
-            if pairs == 0:
-                continue
-            w = w / pairs
+            w = w / (size[a] * size[b])
         M.add_edge(a, b, weight=w)
     return M
 
@@ -104,35 +130,34 @@ def _expand(meta_comms, group, nodes):
     return {v: lab[group[v]] for v in nodes}
 
 
-def _run(edge_graph, layers, seed, beta, weighting, parts=None):
+def _parts_group(layers, seed, parts):
     nodes = list(layers[0].nodes())
     if parts is None:
         parts = layer_partitions(layers, seed)
-    group = cv_groups(parts, nodes)
-    M = meta_graph(edge_graph, parts, group, beta, weighting)
-    return _expand(comm(M, seed, weight="weight"), group, nodes), group
+    return nodes, parts, ce_and_groups(layers, parts, nodes)
 
 
 # ------------------------------------------------------------ 3 phuong phap
 def ce_and(layers, seed=0, weighting="a", parts=None):
-    """CE-AND: do thi meta tren mang AND, bo canh cau."""
-    part, group = _run(intersection_graph(layers), layers, seed, 0.0, weighting, parts)
-    return part, {"n_groups": len(set(group.values()))}
+    """CE-AND (Algorithm 5 cua [2]): thanh phan lien thong cua giao cac canh noi bo
+    cong dong o moi lop. Khong chay lai Louvain."""
+    nodes, parts, group = _parts_group(layers, seed, parts)
+    return dict(group), {"n_groups": len(set(group.values()))}
 
 
 def ce_or(layers, seed=0, weighting="a", parts=None):
-    """CE-OR: do thi meta tren mang OR, bo canh cau (beta = 0)."""
-    part, group = _run(union_graph(layers), layers, seed, 0.0, weighting, parts)
-    return part, {"n_groups": len(set(group.values()))}
+    """CE-OR (Algorithm 6 cua [2]): metanode = cong dong CE-AND; metaedge = canh noi bo
+    cong dong (o it nhat mot lop) giua hai metanode; bo canh cau; Louvain tren do thi meta."""
+    nodes, parts, group = _parts_group(layers, seed, parts)
+    M = meta_graph(union_graph(layers), parts, group, 0.0, weighting)
+    return _expand(comm(M, seed, weight="weight"), group, nodes), {"n_groups": len(set(group.values()))}
 
 
 def ce_or_b(layers, seed=0, betas=BETAS, weighting="a", parts=None):
-    """CE-OR-B: giu canh cau voi trong so beta; chon beta bang modularity tren mang OR."""
+    """CE-OR-B (cai tien cua nhom): giu canh cau voi trong so beta, them khuyen giu mat do;
+    chon beta bang modularity tren mang OR (khong dung nhan). beta = 0 -> CE-OR."""
     G = union_graph(layers)
-    nodes = list(layers[0].nodes())
-    if parts is None:
-        parts = layer_partitions(layers, seed)       # dung chung cho moi beta
-    group = cv_groups(parts, nodes)
+    nodes, parts, group = _parts_group(layers, seed, parts)
     best = None
     for b in betas:
         M = meta_graph(G, parts, group, b, weighting)

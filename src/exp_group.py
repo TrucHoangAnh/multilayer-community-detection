@@ -259,29 +259,24 @@ def multinet_methods(layer_paths):
         return {}
     net = ml.empty()
     for l, p in enumerate(layer_paths):
-        name = f"L{l}"
-        ml.add_layers(net, [name], [False])
         G = load(p)
-        ml.add_actors(net, list(G.nodes()))
-        ml.add_edges(net, [{"from_actor": u, "from_layer": name,
-                            "to_actor": v, "to_layer": name} for u, v in G.edges()])
+        ml.add_nx_layer(net, G, f"L{l}")
     out = {}
     for nm in ("abacus", "infomap", "glouvain", "flat_ec", "flat_nw", "mdlp", "clique_percolation"):
         fn = getattr(ml, nm, None)
         if fn is None:
             continue
+        if nm in ("abacus", "clique_percolation"):
+            fn = (lambda n, f=fn: f(n, 3, 1))       # tham so mac dinh: k = 3, m = 1
 
         def run(layers, seed=0, fn=fn):
             res = fn(net)                           # bang: actor, layer, cid
-            part = {}
-            try:
-                for a, c in zip(res["actor"], res["cid"]):
-                    part.setdefault(a, c)
-            except Exception:
-                for r in res:
-                    part.setdefault(r["actor"], r["cid"])
+            votes = {}
+            for a, c in zip(res["actor"], res["cid"]):
+                votes.setdefault(str(a), {}).setdefault(c, 0)
+                votes[str(a)][c] += 1               # nhan chiem da so qua cac lop
             nodes = list(layers[0].nodes())
-            return {v: part.get(v, f"s{v}") for v in nodes}
+            return {v: (max(votes[v], key=votes[v].get) if v in votes else f"s{v}") for v in nodes}
         out[nm] = run
     return out
 
@@ -494,7 +489,8 @@ def bridge_experiment(p_outs=(0.002, 0.005, 0.01, 0.015, 0.02), seeds=SEEDS,
         if wilcoxon is not None:
             a, b = rows["CE-OR-B(auto)"]["NMI"], rows["CE-OR"]["NMI"]
             try:
-                r["wilcoxon_p_CEORB_vs_CEOR"] = float(wilcoxon(a, b).pvalue)
+                pv = float(wilcoxon(a, b).pvalue)
+                r["wilcoxon_p_CEORB_vs_CEOR"] = None if pv != pv else pv   # NaN (moi cap bang nhau) -> null de JSON hop le
             except ValueError:            # hai day trung nhau hoan toan
                 r["wilcoxon_p_CEORB_vs_CEOR"] = 1.0
         out[str(po)] = r
