@@ -22,7 +22,7 @@ import argparse, json, os, time, random, itertools
 import numpy as np
 import networkx as nx
 from decoupling import (comm, to_labels, union_graph, intersection_graph,
-                        layer_partitions, ce_and, ce_or, ce_or_b)
+                        layer_partitions, ce_and, ce_or, ce_or_b, internal_union)
 
 SEEDS = range(20)
 LAMBDAS = (0.0, 0.25, 0.5, 0.75, 1.0)
@@ -439,11 +439,9 @@ def sbm_layers(n=1000, k=10, L=2, p_in=0.1, p_out=0.01, seed=0):
 
 
 def bridge_fraction(layers, parts):
-    """Ti le canh cau tren mang OR: canh co hai dau o cong dong khac nhau o MOI lop."""
-    G = union_graph(layers)
-    if G.number_of_edges() == 0:
-        return 0.0
-    return sum(all(p[u] != p[v] for p in parts) for u, v in G.edges()) / G.number_of_edges()
+    """Fraction of OR edges that are internal in no layer containing them."""
+    m = union_graph(layers).number_of_edges()
+    return (m - len(internal_union(layers, parts))) / m if m else 0.0
 
 
 def bridge_experiment(p_outs=(0.002, 0.005, 0.01, 0.015, 0.02), seeds=SEEDS,

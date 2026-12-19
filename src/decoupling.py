@@ -1,17 +1,19 @@
-"""decoupling.py - CE-AND, CE-OR, CE-OR-B (phan bo sung cua nhom).
+"""decoupling.py (V7) - CE-AND, CE-OR, CE-OR-B.
 
-Y tuong (network decoupling):
-  1. Tach mang da lop thanh tung lop, chay Louvain (comm) tren moi lop.
-  2. Moi dinh co "vec-to cong dong" (community vector) = bo nhan cong dong o cac lop.
-     Cac dinh co cung vec-to tao thanh mot nhom (sieu dinh) -> phan hoach CV-AND.
-  3. Dung do thi meta: dinh = nhom; trong so
-        w(A,A) = |I_A|                 (cac canh noi bo nhom A)
-        w(A,B) = |E_AB| + beta*|B_AB|  (E_AB: canh khong phai canh cau; B_AB: canh cau)
-     Canh cau = canh co hai dau mut o cong dong KHAC NHAU o moi lop.
-     beta = 0 -> CE-AND / CE-OR (bo canh cau, theo Bo de 3.1/3.2 cua Santra va cs.)
-     beta > 0 -> CE-OR-B (cai tien cua nhom); beta chon tren luoi bang modularity
-     tren mang OR, KHONG dung nhan.
-  4. Louvain tren do thi meta, roi mo rong ve cac dinh goc.
+Y tuong (tach lop, network decoupling):
+  1. Chay Louvain (COMM) rieng tren tung lop -> phan hoach P_l.
+  2. Canh noi cua lop l: I_l = {(u,v) thuoc E_l va P_l[u] = P_l[v]}.
+     Canh phai TON TAI va hai dau CUNG cong dong TRONG CHINH lop l.
+  3. CE-AND (Algorithm 5 cua Santra va cs.): thanh phan lien thong cua giao cac I_l
+     -> sieu nut (metanode); nut con lai la sieu nut don.
+  4. CE-OR (Algorithm 6): giua hai sieu nut khac nhau chi giu canh thuoc hop cac I_l;
+     trong so w_a = so canh (hoac w_f = so canh / (|V_A| |V_B|)); Louvain tren do thi meta.
+  5. CE-OR-B (cai tien cua nhom): canh OR con lai giua hai sieu nut ("canh cau",
+     khong la canh noi o lop nao chua no) duoc giu voi trong so beta:
+        w(A,B) = |E_AB| + beta * |B_AB|
+     khuyen w(A,A) = so canh OR ben trong A (giu mat do sieu nut).
+     beta chon trong luoi BETAS bang modularity tren mang OR, KHONG dung nhan.
+     Tham so loops tach rieng tac dung cua khuyen (mac dinh: bat khi beta > 0).
 
 Moi ham tra ve (partition: dict dinh -> nhan, info: dict).
 """
@@ -88,15 +90,30 @@ def ce_and_groups(layers, parts, nodes):
     return out
 
 
-# ------------------------------------------------------------- do thi meta
-def meta_graph(edge_graph, parts, group, beta=0.0, weighting="a"):
-    """Do thi meta tren cac nhom (metanode = cong dong CE-AND).
+def internal_union(layers, parts):
+    """Hop cac tap canh noi I_l cua moi lop (moi cap vo huong tinh mot lan)."""
+    if len(layers) != len(parts):
+        raise ValueError("Can mot phan hoach cho moi lop")
+    out = set()
+    for g, p in zip(layers, parts):
+        out |= _internal(g, p)
+    return out
 
-    Canh giua hai nhom khac nhau:
-      - canh noi bo cong dong o it nhat mot lop -> trong so 1 (|E_AB|, theo [2])
-      - canh cau (khac cong dong o moi lop)     -> trong so beta (CE-OR-B); beta = 0: bo nhu [2]
-    Khuyen w(A,A) = so canh ben trong A, chi them khi beta > 0 de giu mat do metanode.
-    weighting: 'a' = w_a = so canh; 'f' = w_f = so canh / (|V_A| |V_B|)."""
+
+# ------------------------------------------------------------- do thi meta
+def meta_graph(edge_graph, internal, group, beta=0.0, weighting="a", loops=None):
+    """Do thi meta tren cac sieu nut CE-AND.
+
+    edge_graph : mang OR (dung de dem canh)
+    internal   : internal_union(layers, parts)
+    Canh giua hai sieu nut khac nhau:
+      - thuoc internal (canh noi o it nhat mot lop co canh do) -> trong so 1
+      - con lai (canh cau)                                    -> trong so beta
+    Canh trong cung sieu nut -> khuyen trong so 1, chi them khi loops = True.
+    loops = None: bat khi beta > 0 (CE-OR-B mac dinh); beta = 0, loops = False -> CE-OR.
+    weighting: 'a' = w_a (so canh); 'f' = w_f = so canh / (|V_A| |V_B|)."""
+    if loops is None:
+        loops = beta > 0
     size = {}
     for g in group.values():
         size[g] = size.get(g, 0) + 1
@@ -108,12 +125,11 @@ def meta_graph(edge_graph, parts, group, beta=0.0, weighting="a"):
             continue
         gu, gv = group[u], group[v]
         if gu == gv:
-            if beta <= 0:
+            if not loops:
                 continue
             w = 1.0
         else:
-            bridge = all(p[u] != p[v] for p in parts)
-            w = beta if bridge else 1.0
+            w = 1.0 if frozenset((u, v)) in internal else beta
             if w == 0.0:
                 continue
         key = (gu, gv) if gu <= gv else (gv, gu)
@@ -147,20 +163,21 @@ def ce_and(layers, seed=0, weighting="a", parts=None):
 
 def ce_or(layers, seed=0, weighting="a", parts=None):
     """CE-OR (Algorithm 6 cua [2]): metanode = cong dong CE-AND; metaedge = canh noi bo
-    cong dong (o it nhat mot lop) giua hai metanode; bo canh cau; Louvain tren do thi meta."""
+    cong dong (cung lop co canh) giua hai metanode; bo canh cau va khuyen; Louvain tren do thi meta."""
     nodes, parts, group = _parts_group(layers, seed, parts)
-    M = meta_graph(union_graph(layers), parts, group, 0.0, weighting)
+    M = meta_graph(union_graph(layers), internal_union(layers, parts), group, 0.0, weighting, False)
     return _expand(comm(M, seed, weight="weight"), group, nodes), {"n_groups": len(set(group.values()))}
 
 
-def ce_or_b(layers, seed=0, betas=BETAS, weighting="a", parts=None):
+def ce_or_b(layers, seed=0, betas=BETAS, weighting="a", parts=None, loops=None):
     """CE-OR-B (cai tien cua nhom): giu canh cau voi trong so beta, them khuyen giu mat do;
-    chon beta bang modularity tren mang OR (khong dung nhan). beta = 0 -> CE-OR."""
+    chon beta bang modularity tren mang OR (khong dung nhan). beta = 0 va loops = False -> CE-OR."""
     G = union_graph(layers)
     nodes, parts, group = _parts_group(layers, seed, parts)
+    internal = internal_union(layers, parts)
     best = None
     for b in betas:
-        M = meta_graph(G, parts, group, b, weighting)
+        M = meta_graph(G, internal, group, b, weighting, loops)
         part = _expand(comm(M, seed, weight="weight"), group, nodes)
         cs = {}
         for v, c in part.items():
