@@ -1,0 +1,8 @@
+E7 0.002 beta* 0.0 {'C-SG-OR': 1.0, 'CE-OR': 1.0, 'CE-OR-B(auto)': 1.0, 'CE-OR-B(beta*)': 1.0, 'b0_loop1': 1.0, 'b1_loop0': 1.0, 'b1_loop1': 1.0}
+E7 0.005 beta* 0.0 {'C-SG-OR': 1.0, 'CE-OR': 1.0, 'CE-OR-B(auto)': 1.0, 'CE-OR-B(beta*)': 1.0, 'b0_loop1': 1.0, 'b1_loop0': 1.0, 'b1_loop1': 1.0}
+E7 0.01 beta* 0.0 {'C-SG-OR': 0.9983, 'CE-OR': 0.9993, 'CE-OR-B(auto)': 0.9999, 'CE-OR-B(beta*)': 0.9993, 'b0_loop1': 0.9993, 'b1_loop0': 0.9999, 'b1_loop1': 0.9999}
+E7 0.015 beta* 0.75 {'C-SG-OR': 0.9939, 'CE-OR': 0.9958, 'CE-OR-B(auto)': 0.9989, 'CE-OR-B(beta*)': 0.9982, 'b0_loop1': 0.9961, 'b1_loop0': 0.9988, 'b1_loop1': 0.9989}
+E7 0.02 beta* 1.0 {'C-SG-OR': 0.9861, 'CE-OR': 0.967, 'CE-OR-B(auto)': 0.9953, 'CE-OR-B(beta*)': 0.9953, 'b0_loop1': 0.9669, 'b1_loop0': 0.9953, 'b1_loop1': 0.9953}
+E7 0.025 beta* 1.0 {'C-SG-OR': 0.9589, 'CE-OR': 0.6646, 'CE-OR-B(auto)': 0.9717, 'CE-OR-B(beta*)': 0.9645, 'b0_loop1': 0.6676, 'b1_loop0': 0.9487, 'b1_loop1': 0.9645}
+E7 0.03 beta* 1.0 {'C-SG-OR': 0.9261, 'CE-OR': 0.1489, 'CE-OR-B(auto)': 0.8811, 'CE-OR-B(beta*)': 0.8478, 'b0_loop1': 0.1492, 'b1_loop0': 0.8554, 'b1_loop1': 0.8478}
+e7 xong 406.9 s

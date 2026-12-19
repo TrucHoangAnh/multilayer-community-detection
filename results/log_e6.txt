@@ -1,0 +1,3 @@
+E6 AUCS {'C-SG-AND': 1, 'C-SG-OR': 1, 'CE-AND': 0.997, 'CE-OR(w_a)': 0.893, 'CE-OR(w_f)': 0.898, 'CE-OR-B': 0.972, 'b0_loop0': 0.893, 'b0_loop1': 0.892, 'b1_loop0': 0.97, 'b1_loop1': 0.974, 'MultiMod': 1}
+E6 Lazega {'C-SG-AND': 1, 'C-SG-OR': 1, 'CE-AND': 0.674, 'CE-OR(w_a)': 0.951, 'CE-OR(w_f)': 0.822, 'CE-OR-B': 0.997, 'b0_loop0': 0.951, 'b0_loop1': 0.984, 'b1_loop0': 0.821, 'b1_loop1': 0.997, 'MultiMod': 1}
+e6 xong 3.7 s

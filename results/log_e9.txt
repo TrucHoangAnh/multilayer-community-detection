@@ -1,0 +1,5 @@
+E9 500 {'C-SG-OR': 0.051, 'CE-OR': 0.157, 'CE-OR-B': 0.466, 'MultiMod': 0.194}
+E9 1000 {'C-SG-OR': 0.112, 'CE-OR': 0.332, 'CE-OR-B': 0.921, 'MultiMod': 0.393}
+E9 2000 {'C-SG-OR': 0.227, 'CE-OR': 0.735, 'CE-OR-B': 2.016, 'MultiMod': 0.814}
+E9 4000 {'C-SG-OR': 0.552, 'CE-OR': 1.845, 'CE-OR-B': 4.873, 'MultiMod': 1.632}
+e9 xong 155.9 s

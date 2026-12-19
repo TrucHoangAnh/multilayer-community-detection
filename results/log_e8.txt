@@ -1,0 +1,7 @@
+E8 AUCS 0.3 {'C-SG-OR': 0.923, 'CE-OR': 0.939, 'CE-OR-B': 0.922}
+E8 AUCS 0.7 {'C-SG-OR': 0.852, 'CE-OR': 0.885, 'CE-OR-B': 0.863}
+E8 AUCS 1.0 {'C-SG-OR': 0.819, 'CE-OR': 0.872, 'CE-OR-B': 0.828}
+E8 Lazega 0.3 {'C-SG-OR': 0.937, 'CE-OR': 0.914, 'CE-OR-B': 0.963}
+E8 Lazega 0.7 {'C-SG-OR': 0.756, 'CE-OR': 0.894, 'CE-OR-B': 0.839}
+E8 Lazega 1.0 {'C-SG-OR': 0.695, 'CE-OR': 0.888, 'CE-OR-B': 0.793}
+e8 xong 75.4 s
